@@ -22,6 +22,7 @@ model customers {
   id                Int            @id @default(autoincrement())
   customer_code     String         @unique
   name              String
+  nickname          String?
   phone             String
   alternative_phone String?
   email             String?
@@ -29,38 +30,19 @@ model customers {
   notes             String?
   created_at        DateTime?      @default(now())
   updated_at        DateTime?      @default(now())
-  loans             loans[]
   transactions      transactions[]
-}
-
-model loans {
-  id                Int                 @id @default(autoincrement())
-  loan_code         String              @unique
-  customer_id       Int
-  principal_amount  Float
-  loan_date         String              // SQLite DATE stored as string or Int, using String based on our old insertion
-  due_date          String?
-  purpose           String?
-  status            String?             @default("ACTIVE")
-  settled_date      String?
-  notes             String?
-  created_at        DateTime?           @default(now())
-  updated_at        DateTime?           @default(now())
-  customer          customers           @relation(fields: [customer_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  transactions      transactions[]
-  payment_schedules payment_schedules[]
 }
 
 model transactions {
   id                Int       @id @default(autoincrement())
   transaction_code  String    @unique
   customer_id       Int
-  loan_id           Int
   transaction_type  String
   amount            Float
   payment_method    String
   transaction_date  String
   transaction_time  String
+  receipt_number    String?
   previous_balance  Float
   remaining_balance Float
   description       String?
@@ -68,19 +50,6 @@ model transactions {
   created_at        DateTime? @default(now())
   updated_at        DateTime? @default(now())
   customer          customers @relation(fields: [customer_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  loan              loans     @relation(fields: [loan_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-}
-
-model payment_schedules {
-  id              Int       @id @default(autoincrement())
-  loan_id         Int
-  expected_date   String
-  expected_amount Float
-  paid_amount     Float?    @default(0)
-  status          String?   @default("PENDING")
-  created_at      DateTime? @default(now())
-  updated_at      DateTime? @default(now())
-  loan            loans     @relation(fields: [loan_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model audit_logs {
@@ -94,4 +63,10 @@ model audit_logs {
   reason      String?
   created_at  DateTime? @default(now())
   user        users?    @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+}
+
+model settings {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
 }

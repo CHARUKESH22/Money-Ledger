@@ -2,25 +2,76 @@
   "name": "money-ledger",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "next lint",
+    "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && electron .\"",
+    "electron:build": "npm run build && node fix-symlinks.js && electron-builder",
+    "dist": "npm run electron:build"
+  },
+  "build": {
+    "appId": "com.finledger.app",
+    "productName": "Money Ledger",
+    "directories": {
+      "output": "out-dist"
+    },
+    "files": [
+      ".next/standalone/**/*",
+      ".next/static/**/*",
+      "public/**/*",
+      "electron/**/*",
+      "prisma/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      ".next/standalone/**/*",
+      "prisma/**/*",
+      "node_modules/@prisma/client/**/*",
+      "node_modules/prisma/**/*",
+      "**/*.node",
+      "**/*.dll",
+      "**/*.exe"
+    ],
+    "nsis": {
+      "include": "installer.nsh"
+    },
+    "win": {
+      "target": "nsis"
+    }
   },
   "dependencies": {
+    "@fontsource/noto-sans-tamil": "^5.3.0",
+    "@indic-transliteration/sanscript": "^1.3.3",
+    "@prisma/client": "^5.22.0",
+    "date-fns": "^4.4.0",
+    "html-to-image": "^1.11.13",
+    "html2canvas": "^1.4.1",
+    "indic-transliterator": "^1.3.1",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.33.0",
     "next": "16.3.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "react-to-print": "^3.3.0",
+    "recharts": "^3.10.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.0.5",
+    "electron": "^43.4.1",
+    "electron-builder": "^26.15.3",
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
+    "prisma": "^5.22.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wait-on": "^9.1.0"
   }
 }
