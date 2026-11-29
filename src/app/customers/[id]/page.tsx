@@ -25,12 +25,14 @@ export default function CustomerProfilePage() {
     // Receipt state
     const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
 
-    // Edit/Delete state
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [editingTransaction, setEditingTransaction] = useState<any>(null);
-    const [editAmount, setEditAmount] = useState('');
-    const [editDate, setEditDate] = useState('');
-    const [editNotes, setEditNotes] = useState('');
+
+
+    // Edit Profile state
+    const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
+    const [editProfileName, setEditProfileName] = useState('');
+    const [editProfileNickname, setEditProfileNickname] = useState('');
+    const [editProfilePhone, setEditProfilePhone] = useState('');
+    const [editProfileAddress, setEditProfileAddress] = useState('');
 
     useEffect(() => {
         loadData();
@@ -116,20 +118,7 @@ export default function CustomerProfilePage() {
         }
     };
 
-    const handleDeleteTransaction = async (txnId: number) => {
-        if (!window.confirm('Are you sure you want to delete this transaction? This will recalculate all running balances.')) return;
-        
-        try {
-            const res = await fetch(`/api/transactions/${txnId}`, { method: 'DELETE' });
-            if (!res.ok) {
-                const data = await res.json();
-                throw new Error(data.error || 'Failed to delete');
-            }
-            loadData();
-        } catch (err: any) {
-            alert(err.message || 'Failed to delete transaction');
-        }
-    };
+
 
     const handleDeleteCustomer = async () => {
         if (!window.confirm('இந்த வாடிக்கையாளரை நீக்க விரும்புகிறீர்களா? அனைத்து பரிவர்த்தனைகளும் (பற்று/வரவு) நிரந்தரமாக நீக்கப்படும்! (This will delete the customer and all their transactions permanently.)')) return;
@@ -146,56 +135,27 @@ export default function CustomerProfilePage() {
         }
     };
 
-    const openEditModal = (txn: any) => {
-        setEditingTransaction(txn);
-        setEditAmount(txn.amount.toString());
-        setEditDate(txn.transaction_date);
-        setEditNotes(txn.notes || '');
-        setIsEditModalOpen(true);
-    };
-
-    const handleEditTransaction = async (e: React.FormEvent) => {
+    const handleEditProfile = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editingTransaction) return;
-
-        const diff = Number(editAmount) - editingTransaction.amount;
-        let projectedBalance = customer.outstanding;
-        
-        if (editingTransaction.transaction_type === 'GIVEN') {
-            projectedBalance = projectedBalance + diff;
-        } else if (editingTransaction.transaction_type === 'RECEIVED') {
-            projectedBalance = projectedBalance - diff;
-        }
-
-        if (projectedBalance < 0) {
-            const maxAllowed = editingTransaction.transaction_type === 'RECEIVED' 
-                ? customer.outstanding + editingTransaction.amount 
-                : editingTransaction.amount - customer.outstanding;
-            alert(`பிழை: நிலுவைத்தொகையை விட அதிகமாக வரவு வைக்க முடியாது. அதிகபட்ச அனுமதிக்கப்பட்ட தொகை: ₹${maxAllowed.toLocaleString()}`);
-            return;
-        }
-
         try {
-            const res = await fetch(`/api/transactions/${editingTransaction.id}`, {
+            const res = await fetch(`/api/customers/${id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    amount: Number(editAmount),
-                    date: editDate,
-                    notes: editNotes
+                    name: editProfileName,
+                    nickname: editProfileNickname,
+                    phone: editProfilePhone,
+                    address: editProfileAddress
                 })
             });
-            
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Failed to update');
+                throw new Error(data.error || 'Failed to update customer');
             }
-            
-            setIsEditModalOpen(false);
-            setEditingTransaction(null);
+            setIsEditProfileModalOpen(false);
             loadData();
         } catch (err: any) {
-            alert(err.message || 'Failed to update transaction');
+            alert(err.message || 'Failed to update customer');
         }
     };
 
@@ -226,7 +186,24 @@ export default function CustomerProfilePage() {
                         <User size={32} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-bold text-slate-800">{customer.name}</h2>
+                        <div className="flex items-center space-x-2">
+                            <h2 className="text-xl font-bold text-slate-800">
+                                {customer.name} {customer.nickname && <span className="text-slate-500 text-lg font-normal">({customer.nickname})</span>}
+                            </h2>
+                            <button 
+                                onClick={() => {
+                                    setEditProfileName(customer.name);
+                                    setEditProfileNickname(customer.nickname || '');
+                                    setEditProfilePhone(customer.phone);
+                                    setEditProfileAddress(customer.address || '');
+                                    setIsEditProfileModalOpen(true);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors"
+                                title="வாடிக்கையாளர் விவரங்களை திருத்து"
+                            >
+                                <Pencil size={16} />
+                            </button>
+                        </div>
                         <div className="text-sm text-slate-500">{customer.customer_code}</div>
                         <div className="flex items-center space-x-4 mt-2 text-sm text-slate-600">
                             <span className="flex items-center"><Phone size={14} className="mr-1" /> {customer.phone}</span>
@@ -320,28 +297,14 @@ export default function CustomerProfilePage() {
                                             ₹{(txn.customer_running_balance ?? txn.remaining_balance ?? 0).toLocaleString()}
                                         </td>
                                         <td className="p-4">
-                                            <div className="flex items-center justify-end space-x-3">
-                                                <button 
-                                                    onClick={() => openEditModal(txn)}
-                                                    className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                                    title="பரிவர்த்தனையை திருத்து"
-                                                >
-                                                    <Pencil size={20} />
-                                                </button>
-                                                <button 
-                                                    onClick={() => handleDeleteTransaction(txn.id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                    title="பரிவர்த்தனையை நீக்கு"
-                                                >
-                                                    <Trash2 size={20} />
-                                                </button>
-                                                <div className="w-px h-8 bg-slate-200 mx-1"></div>
+                                            <div className="flex items-center justify-end">
                                                 <button 
                                                     onClick={() => setSelectedTransaction(txn)}
-                                                    className="p-2 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 inline-flex items-center rounded-lg transition-colors"
+                                                    className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 hover:text-emerald-950 border-2 border-emerald-300 hover:border-emerald-400 rounded-xl font-black text-base shadow-sm inline-flex items-center gap-2 active:scale-95 transition-all"
                                                     title="ரசீதை காண்க"
                                                 >
-                                                    <FileText size={24} />
+                                                    <FileText size={22} className="text-emerald-700" />
+                                                    <span>ரசீது</span>
                                                 </button>
                                             </div>
                                         </td>
@@ -374,7 +337,7 @@ export default function CustomerProfilePage() {
                                 onChange={e => setNotes(e.target.value)}
                             />
                             <div className="flex space-x-2">
-                                <button type="button" className="flex-1 p-2 border rounded" onClick={() => setIsLoanModalOpen(false)}>ரத்து செய்</button>
+                                <button type="button" className="flex-1 p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors" onClick={() => setIsLoanModalOpen(false)}>ரத்து செய்</button>
                                 <button type="submit" className="flex-1 p-2 bg-emerald-600 text-white rounded">பதிவு செய்</button>
                             </div>
                         </form>
@@ -402,7 +365,7 @@ export default function CustomerProfilePage() {
                                 onChange={e => setNotes(e.target.value)}
                             />
                             <div className="flex space-x-2">
-                                <button type="button" className="flex-1 p-2 border rounded" onClick={() => setIsPaymentModalOpen(false)}>ரத்து செய்</button>
+                                <button type="button" className="flex-1 p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors" onClick={() => setIsPaymentModalOpen(false)}>ரத்து செய்</button>
                                 <button type="submit" className="flex-1 p-2 bg-emerald-600 text-white rounded">பதிவு செய்</button>
                             </div>
                         </form>
@@ -410,43 +373,53 @@ export default function CustomerProfilePage() {
                 </div>
             )}
 
-            {isEditModalOpen && (
+
+            
+            {isEditProfileModalOpen && (
                 <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-                        <h3 className="text-lg font-bold mb-4 text-slate-800">பரிவர்த்தனையை திருத்து</h3>
-                        <form onSubmit={handleEditTransaction}>
+                        <h3 className="text-lg font-bold mb-4 text-slate-800">வாடிக்கையாளர் விவரங்களை திருத்து</h3>
+                        <form onSubmit={handleEditProfile}>
                             <div className="mb-3">
-                                <label className="block text-sm font-bold text-slate-700 mb-1">தேதி</label>
-                                <input 
-                                    type="date" 
+                                <label className="block text-sm font-bold text-slate-700 mb-1">பெயர் <span className="text-red-500">*</span></label>
+                                <TamilInput
                                     required
                                     className="w-full p-2 border border-slate-200 rounded focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                                    value={editDate}
-                                    onChange={e => setEditDate(e.target.value)}
+                                    value={editProfileName}
+                                    onChange={e => setEditProfileName(e.target.value)}
                                 />
                             </div>
                             <div className="mb-3">
-                                <label className="block text-sm font-bold text-slate-700 mb-1">தொகை (₹)</label>
-                                <input 
-                                    type="number" 
-                                    required
-                                    min="1"
+                                <label className="block text-sm font-bold text-slate-700 mb-1">அடைப்பெயர் (Nickname)</label>
+                                <TamilInput
                                     className="w-full p-2 border border-slate-200 rounded focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                                    value={editAmount}
-                                    onChange={e => setEditAmount(e.target.value)}
+                                    value={editProfileNickname}
+                                    onChange={e => setEditProfileNickname(e.target.value)}
+                                />
+                            </div>
+                            <div className="mb-3">
+                                <label className="block text-sm font-bold text-slate-700 mb-1">தொலைபேசி எண்</label>
+                                <input
+                                    type="tel"
+                                    pattern="[0-9]{10}"
+                                    title="10 digit mobile number"
+                                    className="w-full p-2 border border-slate-200 rounded focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                    value={editProfilePhone}
+                                    onChange={e => setEditProfilePhone(e.target.value)}
                                 />
                             </div>
                             <div className="mb-4">
-                                <label className="block text-sm font-bold text-slate-700 mb-1">விவரம்</label>
-                                <TamilTextarea className="w-full p-2 border border-slate-200 rounded text-sm focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                <label className="block text-sm font-bold text-slate-700 mb-1">முகவரி</label>
+                                <TamilTextarea
+                                    className="w-full p-2 border border-slate-200 rounded text-sm focus:ring-emerald-500 focus:border-emerald-500 outline-none"
                                     rows={2}
-                                    value={editNotes}
-                                    onChange={e => setEditNotes(e.target.value)}
+                                    value={editProfileAddress}
+                                    onChange={e => setEditProfileAddress(e.target.value)}
                                 />
                             </div>
                             <div className="flex space-x-2 pt-2">
-                                <button type="button" className="flex-1 p-2 border border-slate-200 text-slate-700 rounded hover:bg-slate-50 transition-colors" onClick={() => setIsEditModalOpen(false)}>ரத்து செய்</button>
-                                <button type="submit" className="flex-1 p-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">மாற்றங்களை சேமி</button>
+                                <button type="button" className="flex-1 p-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors" onClick={() => setIsEditProfileModalOpen(false)}>ரத்து செய்</button>
+                                <button type="submit" className="flex-1 p-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors">மாற்றங்களை சேமி</button>
                             </div>
                         </form>
                     </div>

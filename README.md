@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Money Ledger
 
-## Getting Started
+Desktop and web application for money lending, customer ledgers, bills, and reports, built with Next.js, Prisma (SQLite), and Electron.
 
-First, run the development server:
+## Prerequisites
+
+- **Node.js** (v20 or later recommended) and **npm**
+- **Git**
+- **Windows** (required to build the Windows `.exe` NSIS installer)
+
+## 1. Clone the Repository
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/CHARUKESH22/Money-Ledger.git
+cd Money-Ledger
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 2. Configure Environment Variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`.env` is not tracked in Git. Create a `.env` file in the project root (`Money-Ledger/.env`) with:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+DATABASE_URL="file:./database.sqlite"
+```
 
-## Learn More
+> Make sure `.env` exists **before** running the Electron build, because `fix-symlinks.js` copies `.env` into `.next/standalone/.env` for the packaged app.
 
-To learn more about Next.js, take a look at the following resources:
+## 3. Install Dependencies & Generate Prisma Client
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+npx prisma generate
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+If you ever need to sync schema changes to the SQLite database:
 
-## Deploy on Vercel
+```bash
+npx prisma db push
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 4. Run in Development Mode
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Next.js web app only** (opens at `http://localhost:3000`):
+  ```bash
+  npm run dev
+  ```
+- **Electron desktop app (dev mode)**:
+  ```bash
+  npm run electron:dev
+  ```
+
+## 5. Build the Windows `.exe` Installer (`out-dist`)
+
+Run either of the following commands from the project root:
+
+```bash
+npm run dist
+```
+
+*(or `npm run electron:build`, which runs `next build`, `node fix-symlinks.js`, and `electron-builder`)*
+
+### Where to find the `.exe`
+
+Once the build finishes, the Windows installer (`.exe`) and unpacked app files are generated in:
+
+```text
+out-dist/
+```
+
+Look for the NSIS setup executable (e.g., `Money Ledger Setup <version>.exe`) inside `out-dist/`.

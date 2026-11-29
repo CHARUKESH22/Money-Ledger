@@ -21,8 +21,10 @@ export async function GET() {
 
     const fileBuffer = fs.readFileSync(dbPath);
     
-    const date = new Date().toISOString().split('T')[0];
-    const fileName = `money-ledger-backup-${date}.sqlite`;
+    const now = new Date();
+    const date = now.toISOString().split('T')[0];
+    const time = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+    const fileName = `${date}_${time}_money-ledger-backup.sqlite`;
 
     return new NextResponse(fileBuffer, {
       headers: {
@@ -63,8 +65,10 @@ export async function POST() {
       return NextResponse.json({ error: 'Database file not found' }, { status: 404 });
     }
 
-    const date = new Date().toISOString().split('T')[0];
-    const fileName = `money-ledger-backup-${date}.sqlite`;
+    const now = new Date();
+    const date = now.toISOString().split('T')[0];
+    const time = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+    const fileName = `${date}_${time}_money-ledger-backup.sqlite`;
     const destinationPath = path.join(backupPath, fileName);
 
     fs.copyFileSync(dbPath, destinationPath);

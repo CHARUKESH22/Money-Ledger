@@ -7,30 +7,51 @@ function resolveSymlinks(dir) {
   const files = fs.readdirSync(dir);
   for (const file of files) {
     const fullPath = path.join(dir, file);
-    const stats = fs.lstatSync(fullPath);
-    
-    if (stats.isSymbolicLink()) {
-      console.log('Resolving symlink:', fullPath);
-      try {
-        const target = fs.realpathSync(fullPath);
-        fs.unlinkSync(fullPath);
-        
-        const targetStats = fs.statSync(target);
-        if (targetStats.isDirectory()) {
-          fs.cpSync(target, fullPath, { recursive: true });
-        } else {
-          fs.copyFileSync(target, fullPath);
+    try {
+      const stats = fs.lstatSync(fullPath);
+      
+      if (stats.isSymbolicLink()) {
+        console.log('Resolving symlink:', fullPath);
+        try {
+          const target = fs.realpathSync(fullPath);
+          fs.unlinkSync(fullPath);
+          
+          if (fs.existsSync(target)) {
+            const targetStats = fs.statSync(target);
+            if (targetStats.isDirectory()) {
+              fs.cpSync(target, fullPath, { recursive: true });
+            } else {
+              fs.copyFileSync(target, fullPath);
+            }
+          }
+        } catch (e) {
+          console.error('Failed to resolve symlink:', fullPath, e.message);
+          // If symlink target is missing, just remove broken symlink
+          try { fs.unlinkSync(fullPath); } catch (_) {}
         }
-      } catch (e) {
-        console.error('Failed to resolve symlink:', fullPath, e);
+      } else if (stats.isDirectory()) {
+        resolveSymlinks(fullPath);
       }
-    } else if (stats.isDirectory()) {
-      resolveSymlinks(fullPath);
+    } catch (err) {
+      console.error('Error checking file:', fullPath, err.message);
     }
   }
 }
 
 resolveSymlinks(path.join(__dirname, '.next', 'standalone'));
+
+// Copy root .env if it exists
+const envSrc = path.join(__dirname, '.env');
+const envDest = path.join(__dirname, '.next', 'standalone', '.env');
+if (fs.existsSync(envSrc)) {
+  console.log('Copying .env to standalone...');
+  try {
+    if (fs.existsSync(envDest)) fs.unlinkSync(envDest);
+    fs.copyFileSync(envSrc, envDest);
+  } catch (e) {
+    console.error('Failed to copy .env:', e.message);
+  }
+}
 
 // Next.js standalone mode doesn't copy static assets automatically.
 // We must copy them so the standalone server can serve them in Electron.
@@ -47,3 +68,4 @@ if (fs.existsSync(publicSrc)) {
   console.log('Copying public assets to standalone...');
   fs.cpSync(publicSrc, publicDest, { recursive: true });
 }
+

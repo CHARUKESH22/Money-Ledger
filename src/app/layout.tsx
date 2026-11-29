@@ -3,6 +3,8 @@ import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import AutoBackup from "@/components/AutoBackup";
 import AuthGate from "@/components/AuthGate";
+import CloseButton from "@/components/CloseButton";
+import MainLayoutWrapper from "@/components/MainLayoutWrapper";
 import prisma from "@/lib/prisma";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,9 +37,10 @@ export default async function RootLayout({
                 <AuthGate>
                     <AutoBackup />
                     <Sidebar initialBusinessName={businessName} />
-                    <main className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-6">
+                    <CloseButton />
+                    <MainLayoutWrapper>
                         {children}
-                    </main>
+                    </MainLayoutWrapper>
                 </AuthGate>
             </div>
       </body>

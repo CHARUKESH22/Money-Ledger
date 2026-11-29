@@ -5,6 +5,7 @@ import { TamilInput } from '@/components/TamilInput';
 import { TamilTextarea } from '@/components/TamilTextarea';
 import { fetchCustomers, fetchCustomerLedger } from '@/lib/api';
 import { Search, User, Filter, BookOpen, ChevronDown, FileText } from 'lucide-react';
+import { transliterateEnglishToTamil } from '@/components/tamilPhonetics';
 import { format, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, parseISO, endOfDay } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import { toPng } from 'html-to-image';
@@ -129,10 +130,13 @@ export default function LedgerPage() {
     const selectedCustomer = customers.find(c => c.id.toString() === selectedCustomerId);
 
     const filteredCustomers = customers.filter(c => {
-        if (!searchQuery) return true;
-        return c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-               (c.nickname && c.nickname.toLowerCase().includes(searchQuery.toLowerCase())) ||
-               (c.customer_code && c.customer_code.toLowerCase().includes(searchQuery.toLowerCase()));
+        const q = searchQuery.toLowerCase();
+        const phoneticQ = transliterateEnglishToTamil(searchQuery).toLowerCase();
+        return c.name.toLowerCase().includes(q) || 
+               c.name.toLowerCase().includes(phoneticQ) ||
+               (c.nickname && c.nickname.toLowerCase().includes(q)) ||
+               (c.nickname && c.nickname.toLowerCase().includes(phoneticQ)) ||
+               (c.customer_code && c.customer_code.toLowerCase().includes(q));
     });
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

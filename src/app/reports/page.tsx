@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { fetchDashboard } from '@/lib/api';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { TrendingUp, TrendingDown, Activity, DollarSign, Filter } from 'lucide-react';
+import { TrendingUp, TrendingDown, Activity, Filter } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear } from 'date-fns';
 
 type DateRangeType = 'THIS_MONTH' | 'LAST_MONTH' | 'LAST_3_MONTHS' | 'THIS_YEAR' | 'ALL_TIME' | 'CUSTOM';
@@ -85,10 +84,7 @@ export default function ReportsPage() {
     if (loading) return <div className="p-8 text-center text-slate-500">அறிக்கைகளை ஏற்றுகிறது...</div>;
     if (!data || data.error) return <div className="p-8 text-center text-red-500">அறிக்கைகளை ஏற்ற முடியவில்லை.</div>;
 
-    const { stats, monthlyData } = data;
-
-    // Formatting for tooltip
-    const formatCurrency = (value: any) => `₹${Number(value).toLocaleString()}`;
+    const { stats } = data;
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -141,95 +137,72 @@ export default function ReportsPage() {
             </div>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center">
-                        <Activity size={24} />
-                    </div>
-                    <div>
-                        <div className="text-slate-500 text-sm font-bold">மொத்த நிலுவை</div>
-                        <div className="text-2xl font-bold text-slate-800">₹{stats.totalOutstanding.toLocaleString()}</div>
-                    </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2">
+                <div className="flex items-center text-blue-600 font-semibold text-sm mb-4 gap-2">
+                    <Activity size={16} /> மொத்த விவரங்கள்
                 </div>
-                
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center">
-                        <TrendingUp size={24} />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
+                            <Activity size={24} />
+                        </div>
+                        <div>
+                            <div className="text-slate-500 text-sm font-bold">மொத்த நிலுவை</div>
+                            <div className="text-2xl font-bold text-slate-800">₹{stats.totalOutstanding.toLocaleString()}</div>
+                        </div>
                     </div>
-                    <div>
-                        <div className="text-slate-500 text-sm font-bold">மொத்தம் கொடுத்தது</div>
-                        <div className="text-2xl font-bold text-slate-800">₹{stats.totalGiven.toLocaleString()}</div>
+                    
+                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center">
+                            <TrendingUp size={24} />
+                        </div>
+                        <div>
+                            <div className="text-slate-500 text-sm font-bold">மொத்தம் கொடுத்தது</div>
+                            <div className="text-2xl font-bold text-slate-800">₹{stats.totalGiven.toLocaleString()}</div>
+                        </div>
                     </div>
-                </div>
-                
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center">
-                        <TrendingDown size={24} />
-                    </div>
-                    <div>
-                        <div className="text-slate-500 text-sm font-bold">மொத்தம் பெற்றது</div>
-                        <div className="text-2xl font-bold text-slate-800">₹{stats.totalReceived.toLocaleString()}</div>
-                    </div>
-                </div>
-
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center">
-                        <DollarSign size={24} />
-                    </div>
-                    <div>
-                        <div className="text-slate-500 text-sm font-bold">நிகர லாப வரம்பு</div>
-                        <div className="text-2xl font-bold text-slate-800">
-                            {stats.totalGiven > 0 ? (((stats.totalReceived - stats.totalGiven) / stats.totalGiven) * 100).toFixed(1) : 0}%
+                    
+                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
+                            <TrendingDown size={24} />
+                        </div>
+                        <div>
+                            <div className="text-slate-500 text-sm font-bold">மொத்தம் பெற்றது</div>
+                            <div className="text-2xl font-bold text-slate-800">₹{stats.totalReceived.toLocaleString()}</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Charts Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Monthly Given vs Received - Bar Chart */}
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-                    <h2 className="text-lg font-bold text-slate-800 mb-6">மாதாந்திர பணப்பாய்வு</h2>
-                    <div className="h-80 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
-                                <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} tickFormatter={(val) => `₹${val/1000}k`} />
-                                <Tooltip 
-                                    formatter={formatCurrency}
-                                    cursor={{fill: '#f1f5f9'}}
-                                    contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
-                                />
-                                <Legend iconType="circle" wrapperStyle={{paddingTop: '20px'}} />
-                                <Bar dataKey="given" name="கொடுத்தது (கடன்)" fill="#f97316" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                                <Bar dataKey="received" name="பெற்றது (கட்டணம்)" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
+            {/* Today Cards */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2">
+                <div className="flex items-center text-pink-600 font-semibold text-sm mb-4 gap-2">
+                    <TrendingUp size={16} /> இன்றைய விவரங்கள்
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center">
+                            <TrendingUp size={24} />
+                        </div>
+                        <div>
+                            <div className="text-slate-500 text-sm font-bold">இன்று கொடுத்தது</div>
+                            <div className="text-2xl font-bold text-slate-800">₹{stats.todayGiven.toLocaleString()}</div>
+                        </div>
+                    </div>
 
-                {/* Outstanding Trend - Line Chart */}
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-                    <h2 className="text-lg font-bold text-slate-800 mb-6">பணப்பாய்வு போக்குகள்</h2>
-                    <div className="h-80 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
-                                <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} tickFormatter={(val) => `₹${val/1000}k`} />
-                                <Tooltip 
-                                    formatter={formatCurrency}
-                                    contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
-                                />
-                                <Legend iconType="circle" wrapperStyle={{paddingTop: '20px'}} />
-                                <Line type="monotone" dataKey="given" name="கொடுத்த போக்கு" stroke="#f97316" strokeWidth={3} dot={{r: 4, fill: '#f97316', strokeWidth: 0}} activeDot={{r: 6}} />
-                                <Line type="monotone" dataKey="received" name="பெற்ற போக்கு" stroke="#10b981" strokeWidth={3} dot={{r: 4, fill: '#10b981', strokeWidth: 0}} activeDot={{r: 6}} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center">
+                            <TrendingDown size={24} />
+                        </div>
+                        <div>
+                            <div className="text-slate-500 text-sm font-bold">இன்று பெற்றது</div>
+                            <div className="text-2xl font-bold text-slate-800">₹{stats.todayReceived.toLocaleString()}</div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+
             
 
         </div>

@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { TamilInput } from '@/components/TamilInput';
-import { User, IndianRupee, ArrowUpRight, ChevronDown, Search } from 'lucide-react';
+import { User, IndianRupee, ArrowUpRight, ChevronDown, Search, Pencil } from 'lucide-react';
+import { transliterateEnglishToTamil } from '@/components/tamilPhonetics';
 import { fetchCustomers } from '@/lib/api';
 import Receipt from '@/components/Receipt';
+import BillsEditScreen from '@/components/BillsEditScreen';
 
 export default function GiveMoneyPage() {
     const [customers, setCustomers] = useState<any[]>([]);
@@ -18,6 +20,7 @@ export default function GiveMoneyPage() {
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+    const [isEditMode, setIsEditMode] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -31,6 +34,17 @@ export default function GiveMoneyPage() {
 
     useEffect(() => {
         loadData();
+    }, []);
+
+    // Listen to sidebar navigation clicks so clicking பற்று resets edit mode
+    useEffect(() => {
+        const handleSidebarNav = (e: any) => {
+            if (e.detail === '/give') {
+                setIsEditMode(false);
+            }
+        };
+        window.addEventListener('sidebar-nav', handleSidebarNav);
+        return () => window.removeEventListener('sidebar-nav', handleSidebarNav);
     }, []);
 
     useEffect(() => {
@@ -63,10 +77,13 @@ export default function GiveMoneyPage() {
     const filteredCustomers = customers.filter(c => {
         const isSelectedName = selectedCustomer && searchQuery === `${selectedCustomer.name} (${selectedCustomer.customer_code})`;
         if (isSelectedName || searchQuery.trim() === '') return true;
-        
-        return c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-               (c.nickname && c.nickname.toLowerCase().includes(searchQuery.toLowerCase())) ||
-               (c.customer_code && c.customer_code.toLowerCase().includes(searchQuery.toLowerCase()));
+        const q = searchQuery.toLowerCase();
+        const phoneticQ = transliterateEnglishToTamil(searchQuery).toLowerCase();
+        return c.name.toLowerCase().includes(q) || 
+               c.name.toLowerCase().includes(phoneticQ) ||
+               (c.nickname && c.nickname.toLowerCase().includes(q)) ||
+               (c.nickname && c.nickname.toLowerCase().includes(phoneticQ)) ||
+               (c.customer_code && c.customer_code.toLowerCase().includes(q));
     });
 
     const handleSelectCustomer = (c: any) => {
@@ -193,9 +210,20 @@ export default function GiveMoneyPage() {
         }
     };
 
+    // If Edit Mode is active, show the full page BillsEditScreen
+    if (isEditMode) {
+        return (
+            <BillsEditScreen
+                type="GIVEN"
+                onBack={() => setIsEditMode(false)}
+                onUpdated={loadData}
+            />
+        );
+    }
+
     return (
         <div className="space-y-6 max-w-4xl mx-auto print:hidden">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
                         <ArrowUpRight className="text-emerald-600" />
@@ -203,6 +231,13 @@ export default function GiveMoneyPage() {
                     </h1>
                     <p className="text-slate-500 mt-1">வாடிக்கையாளருக்கு பணம் கொடுக்க (பற்று பதிவு).</p>
                 </div>
+                <button
+                    onClick={() => setIsEditMode(true)}
+                    className="flex items-center justify-center gap-2 px-5 py-3 bg-white border-2 border-emerald-200 text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400 font-black rounded-xl shadow-sm hover:shadow transition-all text-sm"
+                >
+                    <Pencil size={18} className="text-emerald-600" />
+                    <span>பில் திருத்தம் (Edit Bills)</span>
+                </button>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-8">

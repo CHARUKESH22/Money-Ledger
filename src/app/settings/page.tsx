@@ -49,7 +49,8 @@ export default function SettingsPage() {
         billsPath: '',
         ledgerPath: '',
         customersPath: '',
-        backupPath: ''
+        backupPath: '',
+        shopImage: ''
     });
 
     useEffect(() => {
@@ -86,7 +87,8 @@ export default function SettingsPage() {
                     billsPath: data.billsPath || '',
                     ledgerPath: data.ledgerPath || '',
                     customersPath: data.customersPath || '',
-                    backupPath: data.backupPath || ''
+                    backupPath: data.backupPath || '',
+                    shopImage: data.shopImage || ''
                 });
                 setShowEmail(!!data.email);
                 setIsLoading(false);
@@ -372,7 +374,24 @@ export default function SettingsPage() {
 
                                         <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-4">
                                             <h2 className="text-base font-bold text-slate-800 border-b pb-2">படங்கள் / லோகோக்கள்</h2>
-                                            <div className="grid grid-cols-2 gap-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="md:col-span-2">
+                                                    <label className="block text-sm font-bold text-slate-700 mb-2">கடை படம் (Shop Image)</label>
+                                                    {businessDetails.shopImage ? (
+                                                        <div className="relative border rounded-lg p-2 flex justify-center bg-slate-50">
+                                                            <img src={businessDetails.shopImage} alt="Shop Image" className="max-h-40 object-contain" />
+                                                            <button type="button" onClick={() => removeImage('shopImage')} className="absolute top-2 right-2 p-1.5 bg-red-100 text-red-600 rounded-full hover:bg-red-200 shadow-sm">
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <label className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors text-slate-500">
+                                                            <Upload size={24} className="mb-2" />
+                                                            <span className="text-sm font-bold">கடை படத்தை பதிவேற்று (Upload Shop Image)</span>
+                                                            <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'shopImage')} className="hidden" />
+                                                        </label>
+                                                    )}
+                                                </div>
                                                 <div>
                                                     <label className="block text-sm font-bold text-slate-700 mb-2">இடது லோகோ</label>
                                                     {businessDetails.leftLogo ? (

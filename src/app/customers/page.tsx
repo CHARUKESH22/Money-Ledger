@@ -5,6 +5,7 @@ import { TamilInput } from '@/components/TamilInput';
 import { TamilTextarea } from '@/components/TamilTextarea';
 import { fetchCustomers, createCustomer } from '@/lib/api';
 import { Search, Plus, Phone, FileText, Download, Image as ImageIcon } from 'lucide-react';
+import { transliterateEnglishToTamil } from '@/components/tamilPhonetics';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { jsPDF } from 'jspdf';
@@ -81,12 +82,16 @@ export default function CustomersPage() {
         }
     };
 
-    const filteredCustomers = customers.filter(c => 
-        c.name.toLowerCase().includes(search.toLowerCase()) || 
-        (c.nickname && c.nickname.toLowerCase().includes(search.toLowerCase())) ||
-        c.customer_code.toLowerCase().includes(search.toLowerCase()) ||
-        c.phone.includes(search)
-    ).sort((a, b) => (b.outstanding || 0) - (a.outstanding || 0));
+    const filteredCustomers = customers.filter(c => {
+        const q = search.toLowerCase();
+        const phoneticQ = transliterateEnglishToTamil(search).toLowerCase();
+        return c.name.toLowerCase().includes(q) || 
+               c.name.toLowerCase().includes(phoneticQ) ||
+               (c.nickname && c.nickname.toLowerCase().includes(q)) ||
+               (c.nickname && c.nickname.toLowerCase().includes(phoneticQ)) ||
+               c.customer_code.toLowerCase().includes(q) ||
+               c.phone.includes(search);
+    }).sort((a, b) => (b.outstanding || 0) - (a.outstanding || 0));
 
     const handleExportPDF = async () => {
         if (!tableRef.current) return;
@@ -180,7 +185,12 @@ export default function CustomersPage() {
             )}
 
             <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-800">வாடிக்கையாளர்கள்</h1>
+                <div className="flex items-center gap-3">
+                    <h1 className="text-2xl font-bold text-slate-800">வாடிக்கையாளர்கள்</h1>
+                    <span className="bg-emerald-100 text-emerald-800 text-sm font-semibold px-2.5 py-0.5 rounded-full">
+                        {filteredCustomers.length}
+                    </span>
+                </div>
                 <div className="flex space-x-3">
                     <button 
                         onClick={handleExportPDF}
@@ -386,7 +396,7 @@ export default function CustomersPage() {
                                 <button 
                                     type="button" 
                                     onClick={() => setIsAddModalOpen(false)}
-                                    className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+                                    className="flex-1 px-4 py-2.5 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
                                 >
                                     ரத்து செய்
                                 </button>

@@ -33,6 +33,7 @@ const settingsSchema = z.object({
   ledgerPath: z.string().optional(),
   customersPath: z.string().optional(),
   backupPath: z.string().optional(),
+  shopImage: z.string().optional(),
 });
 
 export async function GET() {

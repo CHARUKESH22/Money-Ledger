@@ -9,6 +9,8 @@ interface TamilTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaEl
     disableTransliteration?: boolean;
 }
 
+import { applyPhoneticRule, indVowels, pureConsonants, vowelModifiers } from './tamilPhonetics';
+
 const vowels = ['அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ'];
 const modifiers = ['்', 'ா', 'ி', 'ீ', 'ு', 'ூ', 'ெ', 'ே', 'ை', 'ொ', 'ோ', 'ௌ'];
 const consonantsRow1 = ['க', 'ங', 'ச', 'ஞ', 'ட', 'ண'];
@@ -39,9 +41,11 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
     const [isFocused, setIsFocused] = useState(false);
     const [activeConsonant, setActiveConsonant] = useState<string | null>(null);
     const [pendingState, setPendingState] = useState<{pos: number, len: number} | null>(null);
+    const [isPhoneticMode, setIsPhoneticMode] = useState(false);
 
     const [currentEnglishWord, setCurrentEnglishWord] = useState('');
     const [wordStartPos, setWordStartPos] = useState(-1);
+    const [wordEndPos, setWordEndPos] = useState(-1);
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
 
@@ -54,7 +58,12 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
         const handleStorage = (e: StorageEvent) => {
             if (e.key === TAMIL_MODE_KEY) setIsGlobalTamilMode(e.newValue === 'true');
         };
-        const handleCustom = () => setIsGlobalTamilMode(getInitialTamilMode());
+        const handleCustom = () => {
+            setIsGlobalTamilMode(getInitialTamilMode());
+            setActiveConsonant(null);
+            setCurrentEnglishWord('');
+            setSuggestions([]);
+        };
         
         window.addEventListener('storage', handleStorage);
         window.addEventListener('tamil_mode_toggled', handleCustom);
@@ -70,9 +79,13 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
     const updatePosition = useCallback(() => {
         if (isFocused && inputRef.current) {
             const rect = inputRef.current.getBoundingClientRect();
-            // Position near the input (below it)
+            let topPos = rect.bottom + 8;
+            if (topPos + 340 > window.innerHeight) {
+                topPos = rect.top - 340 - 8;
+                if (topPos < 10) topPos = window.innerHeight - 340 - 10;
+            }
             setKeyboardPos({
-                top: rect.bottom,
+                top: topPos,
                 left: rect.left
             });
         }
@@ -99,6 +112,10 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
         
         const fetchSuggestions = async () => {
             try {
+                if (isPhoneticMode) {
+                    setSuggestions([]);
+                    return;
+                }
                 const res = await fetch(`https://inputtools.google.com/request?text=${currentEnglishWord}&itc=ta-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`);
                 const data = await res.json();
                 if (data[0] === 'SUCCESS' && data[1] && data[1][0] && data[1][0][1]) {
@@ -107,7 +124,6 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                 }
             } catch (err) {
                 console.error("Failed to fetch suggestions", err);
-                // Fallback to sanscript if offline
                 setSuggestions([Sanscript.t(currentEnglishWord, 'itrans', 'tamil')]);
                 setActiveSuggestionIndex(0);
             }
@@ -115,7 +131,7 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
 
         const timeoutId = setTimeout(fetchSuggestions, 150);
         return () => clearTimeout(timeoutId);
-    }, [currentEnglishWord, isKeyboardVisible]);
+    }, [currentEnglishWord, isKeyboardVisible, isPhoneticMode]);
 
     // Context-aware Cursor
     const updateCursorContext = useCallback(() => {
@@ -126,13 +142,22 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
         // Find English word for suggestions
         if (isKeyboardVisible) {
             const textBeforeCursor = text.substring(0, cursor);
-            const match = textBeforeCursor.match(/([a-zA-Z]+)$/);
-            if (match) {
-                setCurrentEnglishWord(match[1]);
-                setWordStartPos(match.index || 0);
+            const textAfterCursor = text.substring(cursor);
+            
+            const matchBefore = textBeforeCursor.match(/([a-zA-Z]+)$/);
+            const matchAfter = textAfterCursor.match(/^([a-zA-Z]+)/);
+            
+            if (matchBefore || matchAfter) {
+                const wordBefore = matchBefore ? matchBefore[1] : '';
+                const wordAfter = matchAfter ? matchAfter[1] : '';
+                setCurrentEnglishWord(wordBefore + wordAfter);
+                setWordStartPos(cursor - wordBefore.length);
+                setWordEndPos(cursor + wordAfter.length);
             } else {
                 setCurrentEnglishWord('');
                 setSuggestions([]);
+                setWordStartPos(-1);
+                setWordEndPos(-1);
             }
         }
         
@@ -146,6 +171,7 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                 const match = textBefore.match(/(க்ஷ|[க-ஹ])([ா-ௌ்])?$/);
                 if (match) {
                     setActiveConsonant(match[1]);
+                    setPendingState({ pos: cursor, len: match[0].length });
                 } else {
                     // If cursor moved away or erased to english, reset
                     setActiveConsonant(null);
@@ -162,33 +188,48 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
     const insertSuggestion = (suggestion: string) => {
         const input = inputRef.current;
         if (!input) return;
-        const cursor = input.selectionStart || 0;
         const text = input.value || '';
         
-        const newText = text.substring(0, wordStartPos) + suggestion + text.substring(cursor);
+        const newText = text.substring(0, wordStartPos) + suggestion + text.substring(wordEndPos);
         
         const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
         nativeInputValueSetter?.call(input, newText);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
         
         const newCursor = wordStartPos + suggestion.length;
+        input.setSelectionRange(newCursor, newCursor);
+        
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        
         setTimeout(() => {
             input.setSelectionRange(newCursor, newCursor);
             setCurrentEnglishWord('');
             setSuggestions([]);
+            updateCursorContext();
         }, 0);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+
+        if (e.key === '@') {
             e.preventDefault();
-            const newVal = !isGlobalTamilMode;
-            window.localStorage.setItem(TAMIL_MODE_KEY, newVal.toString());
-            window.dispatchEvent(new Event('tamil_mode_toggled'));
-            setActiveConsonant(null);
-            setCurrentEnglishWord('');
-            setSuggestions([]);
+            setIsPhoneticMode(prev => !prev);
             return;
+        }
+
+        if (isPhoneticMode && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+            const input = inputRef.current;
+            if (input) {
+                const cursor = input.selectionStart || 0;
+                const text = input.value || '';
+                const charBefore = cursor > 0 ? text.substring(0, cursor) : '';
+                
+                const rule = applyPhoneticRule(charBefore, e.key);
+                if (rule) {
+                    e.preventDefault();
+                    insertText(rule.insertText, rule.replaceLen);
+                    return;
+                }
+            }
         }
 
         if (suggestions.length > 0 && isKeyboardVisible) {
@@ -233,11 +274,15 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
         // Update input
         const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
         nativeInputValueSetter?.call(input, newText);
+        
+        // Synchronously update cursor so onChange reads the correct context
+        const newCursor = start + textToInsert.length;
+        input.setSelectionRange(newCursor, newCursor);
+        
         const event = new Event('input', { bubbles: true });
         input.dispatchEvent(event);
 
-        // Update cursor
-        const newCursor = start + textToInsert.length;
+        // Update cursor asynchronously to ensure React doesn't override it
         input.focus();
         setTimeout(() => {
             input.setSelectionRange(newCursor, newCursor);
@@ -288,6 +333,7 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                 const newText = text.substring(0, cursor - 1) + text.substring(cursor);
                 const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
                 nativeInputValueSetter?.call(input, newText);
+                input.setSelectionRange(cursor - 1, cursor - 1);
                 input.dispatchEvent(new Event('input', { bubbles: true }));
                 input.focus();
                 setTimeout(() => input.setSelectionRange(cursor - 1, cursor - 1), 0);
@@ -330,7 +376,11 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                         if (rest.onBlur) rest.onBlur(e);
                     }}
                     onKeyUp={updateCursorContext}
-                    onClick={updateCursorContext}
+                    onClick={(e) => {
+                        if (!isFocused) setIsFocused(true);
+                        updateCursorContext();
+                        if (rest.onClick) rest.onClick(e);
+                    }}
                     onKeyDown={handleKeyDown}
                     className="w-full h-full bg-transparent outline-none resize-none"
                     {...rest}
@@ -341,7 +391,7 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                 <div 
                     className="fixed z-[9999] bg-[#1e2329] p-2 rounded-xl shadow-2xl border border-slate-700 animate-in fade-in zoom-in-95 duration-200 flex flex-col gap-2"
                     style={{
-                        top: Math.min(keyboardPos.top + 8, window.innerHeight - 340) + 'px',
+                        top: keyboardPos.top + 'px',
                         left: Math.max(10, Math.min(keyboardPos.left, window.innerWidth - 600)) + 'px',
                         width: Math.min(600, window.innerWidth - 20) + 'px'
                     }}
@@ -368,7 +418,9 @@ export const TamilTextarea = forwardRef<HTMLTextAreaElement, TamilTextareaProps>
                                 </button>
                             ))
                         ) : (
-                            <div className="text-slate-500 text-xs px-2 flex-1 text-center italic">English-to-Tamil Transliteration</div>
+                            <div className={`text-xs px-2 flex-1 text-center italic ${isPhoneticMode ? 'text-emerald-400 font-semibold' : 'text-slate-500'}`}>
+                                {isPhoneticMode ? 'Phonetic Mode: ON (Direct Mapping)' : 'English-to-Tamil Transliteration'}
+                            </div>
                         )}
                     </div>
                     

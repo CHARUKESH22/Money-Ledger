@@ -16,6 +16,17 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       
       // Delete the transaction
       await tx.transactions.delete({ where: { id: txnId } });
+
+      // Create audit log
+      await tx.audit_logs.create({
+        data: {
+          entity_type: 'transaction',
+          entity_id: txnId,
+          action: 'DELETE_TRANSACTION',
+          old_value: JSON.stringify(targetTxn),
+          reason: 'Transaction deleted'
+        }
+      });
       
       // Recalculate balances for all remaining transactions
       const allRemainingTxns = await tx.transactions.findMany({
@@ -83,7 +94,28 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           amount: parsedData.amount,
           transaction_date: parsedData.date,
           notes: parsedData.notes,
-          description: parsedData.notes || (targetTxn.transaction_type === 'GIVEN' ? 'Money given' : 'Money received')
+          description: parsedData.notes || (targetTxn.transaction_type === 'GIVEN' ? 'Money given' : 'Money received'),
+          updated_at: new Date()
+        }
+      });
+
+      // Record in audit logs
+      await tx.audit_logs.create({
+        data: {
+          entity_type: 'transaction',
+          entity_id: txnId,
+          action: 'EDIT_TRANSACTION',
+          old_value: JSON.stringify({
+            amount: targetTxn.amount,
+            date: targetTxn.transaction_date,
+            notes: targetTxn.notes
+          }),
+          new_value: JSON.stringify({
+            amount: parsedData.amount,
+            date: parsedData.date,
+            notes: parsedData.notes
+          }),
+          reason: 'Transaction edited'
         }
       });
       

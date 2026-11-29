@@ -41,6 +41,34 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const customerId = Number(id);
+  if (isNaN(customerId)) {
+    return NextResponse.json({ error: 'Invalid customer ID' }, { status: 400 });
+  }
+
+  try {
+    const body = await request.json();
+    const { name, nickname, phone, address } = body;
+
+    const updatedCustomer = await prisma.customers.update({
+      where: { id: customerId },
+      data: {
+        ...(name && { name }),
+        ...(nickname !== undefined && { nickname }),
+        ...(phone && { phone }),
+        ...(address !== undefined && { address }) // Allow clearing address
+      }
+    });
+
+    return NextResponse.json(updatedCustomer);
+  } catch (error) {
+    console.error('Error updating customer:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const customerId = Number(id);
