@@ -1,0 +1,34 @@
+// test-cursor.html
+<!DOCTYPE html>
+<html>
+<body>
+  <input type="text" id="testInput" value="அம்மா" />
+  <script>
+    const input = document.getElementById('testInput');
+    input.focus();
+    input.setSelectionRange(3, 3); // between ம் and மா
+    
+    input.addEventListener('input', () => {
+      console.log('in input event, cursor:', input.selectionStart);
+    });
+
+    setTimeout(() => {
+      const cursor = input.selectionStart;
+      const text = input.value;
+      const textToInsert = "க";
+      const newText = text.substring(0, cursor) + textToInsert + text.substring(cursor);
+      
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      nativeInputValueSetter.call(input, newText);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      console.log('after dispatch, cursor:', input.selectionStart);
+      
+      input.focus();
+      const newCursor = cursor + textToInsert.length;
+      input.setSelectionRange(newCursor, newCursor);
+      console.log('after setSelectionRange, cursor:', input.selectionStart);
+    }, 1000);
+  </script>
+</body>
+</html>

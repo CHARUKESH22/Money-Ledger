@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "@fontsource/noto-sans-tamil";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Noto Sans Tamil', Arial, Helvetica, sans-serif;
+}
+
+.font-tamil { font-family: 'Noto Sans Tamil', Arial, Helvetica, sans-serif; }
+
+/* Custom Scrollbar for Horizontal Suggestions */
+.custom-horizontal-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #4d5663 transparent;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background: #4d5663;
+  border-radius: 10px;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #5a6473;
+}

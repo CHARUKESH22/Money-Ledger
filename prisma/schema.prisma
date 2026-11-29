@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id            Int          @id @default(autoincrement())
+  name          String
+  email         String       @unique
+  password_hash String
+  role          String?      @default("staff")
+  created_at    DateTime?    @default(now())
+  updated_at    DateTime?    @default(now())
+  audit_logs    audit_logs[]
+}
+
+model customers {
+  id                Int            @id @default(autoincrement())
+  customer_code     String         @unique
+  name              String
+  nickname          String?
+  phone             String
+  alternative_phone String?
+  email             String?
+  address           String?
+  notes             String?
+  created_at        DateTime?      @default(now())
+  updated_at        DateTime?      @default(now())
+  transactions      transactions[]
+}
+
+model transactions {
+  id                Int       @id @default(autoincrement())
+  transaction_code  String    @unique
+  customer_id       Int
+  transaction_type  String
+  amount            Float
+  payment_method    String
+  transaction_date  String
+  transaction_time  String
+  receipt_number    String?
+  previous_balance  Float
+  remaining_balance Float
+  description       String?
+  notes             String?
+  created_at        DateTime? @default(now())
+  updated_at        DateTime? @default(now())
+  customer          customers @relation(fields: [customer_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+}
+
+model audit_logs {
+  id          Int       @id @default(autoincrement())
+  user_id     Int?
+  entity_type String
+  entity_id   Int
+  action      String
+  old_value   String?
+  new_value   String?
+  reason      String?
+  created_at  DateTime? @default(now())
+  user        users?    @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+}
+
+model settings {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
